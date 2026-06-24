@@ -17,7 +17,7 @@ Experiments run from the repo root directory.
 
 ## Reproducing paper results
 
-### Section 3: 30M GPT + forward model (open-loop co-training)
+### Section 3: 30M GPT + forward model co-training
 
 ```bash
 # Train 4-layer GPT + 330K-param transformer forward model (post_block0 → post_block1)
