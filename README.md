@@ -1,8 +1,14 @@
 # Forward Self-Models
 
-Code for the paper: **Forward Self-Models Learn Empirical Approximations of Neural Network Computation** (Gilley, 2026).
+Code for two papers on *forward self-models* — small networks trained to predict
+a neural network's later-layer activations from its earlier-layer activations,
+learning an empirical approximation of the computational function that the
+intervening layers implement.
 
-A *forward self-model* is a small network trained to predict a neural network's later-layer activations from its earlier-layer activations, learning an empirical approximation of the computational function that the intervening layers implement.
+| Paper | Directory |
+|---|---|
+| **Forward Self-Models Learn Empirical Approximations of Neural Network Computation** (Gilley, 2026) | [`forward_self_models/`](forward_self_models/) — reproduction commands below |
+| **Forward Self-Model Systems Exhibit Privileged Introspective Access** (Gilley & Claude Opus 5, 2026) | [`introspection/`](introspection/README.md) |
 
 ## Setup
 
@@ -13,9 +19,27 @@ pip install modal
 modal setup  # authenticate
 ```
 
-Experiments run from the repo root directory.
+Experiments run from the repo root directory. The language experiments read a
+tokenized FineWeb-Edu corpus from the Modal volume; prepare it once:
 
-## Reproducing paper results
+```bash
+modal run forward_self_models/prepare_data.py::prepare --n-tokens 10000000
+```
+
+## Paper 2: privileged introspective access
+
+See [`introspection/README.md`](introspection/README.md) for the full
+reproduction guide. In short:
+
+```bash
+# grammar substrate (Random Hierarchy Model)
+modal run --detach -m introspection.grammar_battery::confabulation_test --tag main
+
+# language substrate (FineWeb-Edu)
+modal run --detach -m introspection.language_battery::confabulation_test --tag main
+```
+
+## Paper 1: reproducing the results
 
 ### Section 3: 30M GPT + forward model co-training
 
@@ -110,11 +134,12 @@ modal run --detach forward_self_models/llama_head_decomposition.py::main \
 
 **Forward models**: Small transformers (1–3% of main model parameters) with compressed attention projections, trained on MSE between predicted and actual later-layer activations.
 
-## File overview
+## File overview (paper 1)
 
 | File | Purpose |
 |---|---|
-| `model.py` | GPT-2 with `return_intermediates` support |
+| `model.py` | GPT-2 with `return_intermediates` support, and an optional hook for injecting a forward model's prediction back into the stream (used by paper 2) |
+| `prepare_data.py` | Tokenize FineWeb-Edu into the shared `/data/tokens` corpus |
 | `forward_model.py` | `ForwardModel` (MLP) and `TransformerForwardModel` |
 | `shared.py` | Modal infrastructure |
 | `train.py` | Co-training loop (Section 2–3) |
@@ -131,7 +156,7 @@ modal run --detach forward_self_models/llama_head_decomposition.py::main \
 
 ## Data
 
-Training data is FineWeb-Edu, streamed and tokenized with the GPT-2 tokenizer (`tiktoken`). Tokenized shards are cached on a Modal volume (`language-reduction-data`). The first run will tokenize and cache automatically.
+Training data is FineWeb-Edu, streamed and tokenized with the GPT-2 tokenizer (`tiktoken`) by `forward_self_models/prepare_data.py`. Tokenized shards are cached on a Modal volume (`language-reduction-data`) as `shard_{idx:05d}.npy` plus a `meta.npy`, and every experiment in this repository reads them from there.
 
 ## Citation
 
@@ -139,6 +164,12 @@ Training data is FineWeb-Edu, streamed and tokenized with the GPT-2 tokenizer (`
 @article{gilley2026forward,
   title={Forward Self-Models Learn Empirical Approximations of Neural Network Computation},
   author={Gilley, Jasper},
+  year={2026}
+}
+
+@article{gilley2026introspective,
+  title={Forward Self-Model Systems Exhibit Privileged Introspective Access},
+  author={Claude Opus 5 and Gilley, Jasper},
   year={2026}
 }
 ```

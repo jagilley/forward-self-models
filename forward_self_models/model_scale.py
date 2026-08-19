@@ -90,9 +90,9 @@ def a2a_model_scale(
     print(f"Loaded {actual_n_tokens:,} tokens (vocab_size={vocab_size})")
     if actual_n_tokens < n_tokens:
         print(f"  WARNING: requested {n_tokens:,} but only {actual_n_tokens:,} available.")
-        print(f"  Run tokenization first: modal run language_reduction/modal_app.py "
-              f"--stage tokenize --n-tokens {n_tokens} "
-              f"(from the language_reduction experiment)")
+        print(f"  Run tokenization first: modal run "
+              f"forward_self_models/prepare_data.py::prepare "
+              f"--n-tokens {n_tokens}")
 
     split = int(0.9 * len(data))
     train_data = data[:split]

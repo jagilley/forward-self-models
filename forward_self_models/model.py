@@ -123,7 +123,19 @@ class GPT(nn.Module):
         elif isinstance(module, nn.Embedding):
             torch.nn.init.normal_(module.weight, mean=0.0, std=0.02)
 
-    def forward(self, idx, targets=None, return_intermediates=False):
+    def forward(self, idx, targets=None, return_intermediates=False,
+                inject_fn=None, inject_from_block=0, inject_at_block=1):
+        """Forward pass, optionally with a forward self-model in the loop.
+
+        When `inject_fn` is given it is called on the residual stream just after
+        block `inject_from_block`, and whatever it returns is added to the stream
+        just after block `inject_at_block`. This is how the joint systems of the
+        introspection experiments are trained (see `introspection/gates.py`);
+        with `inject_fn=None` the pass is bit-identical to the plain model.
+
+        Note that `intermediates[f"post_block{i}"]` is always recorded *before*
+        any injection is added at that block.
+        """
         B, T = idx.size()
         assert T <= self.block_size
 
@@ -139,10 +151,16 @@ class GPT(nn.Module):
         if return_intermediates:
             intermediates["post_embed"] = x
 
+        injection = None
         for i, block in enumerate(self.transformer.h):
             x = block(x)
             if return_intermediates:
                 intermediates[f"post_block{i}"] = x
+            if inject_fn is not None and i == inject_from_block:
+                injection = inject_fn(x)
+            if injection is not None and i == inject_at_block:
+                x = x + injection
+                injection = None
 
         x = self.transformer.ln_f(x)
         logits = self.lm_head(x)
